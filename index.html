@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Fourth Padlock</title>
+<meta name="description" content="A first-person multiplayer horror game in the browser. Find four keys, open the gate, and stay quiet.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#07090e"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%235b2c28'/><path d='M10 15v-4a6 6 0 0 1 12 0v4' fill='none' stroke='%23dccda9' stroke-width='3'/><rect x='7' y='14' width='18' height='13' rx='2' fill='%23dccda9'/></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;800&family=Rozha+One&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script defer src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+</head><body>
+<canvas id="view" aria-label="Game view"></canvas>
+<div id="fx"></div>
+
+<main id="menu">
+  <section id="home" class="panel">
+    <h1>Fourth Padlock</h1>
+    <p class="lead">Four keys are hidden in the building. Something in there can hear you run.</p>
+    <label for="name">Your name</label>
+    <input id="name" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Type a name">
+    <button id="create" class="main">Create room</button>
+    <form id="joinf"><label for="code">Room password</label><div class="row"><input id="code" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="0000"><button>Join room</button></div></form>
+    <button id="solo" class="quiet">Play solo</button>
+    <p id="msg" role="status"></p>
+    <details><summary>How to play</summary>
+      <ul><li>Open drawers, wardrobes, bathroom cabinets and the first-floor studio to find four keys.</li><li>Carry them to the gate across the yard. Each key opens one padlock.</li><li>Running is loud. Walking is heard up close. Crouching is silent.</li><li>Hide before it sees you and you are safe. Hide while it watches and it will pull you out.</li><li>If you go down, a teammate has 30 seconds to hold Revive for 4 seconds. Revives are unlimited. Running out of time costs one of your 3 lives.</li><li>When the gate opens the creature goes wild. Get out fast.</li></ul>
+      <p class="keys"><b>WASD</b> move <b>Mouse</b> look <b>E</b> use <b>Q</b> second action <b>F</b> torch <b>C</b> or <b>Ctrl</b> crouch <b>Shift</b> run <b>Space</b> jump</p></details>
+  </section>
+  <section id="lobby" class="panel" hidden>
+    <p class="lbl">Room password</p><p id="bigcode"></p>
+    <div class="row"><input id="link" readonly aria-label="Share link"><button id="copy">Copy link</button></div>
+    <ul id="who"></ul>
+    <fieldset id="modes"><legend>Game mode</legend>
+      <label><input type="radio" name="mode" value="coop" checked><span><b>Co-op</b>Everyone survives together against the creature. Works alone too.</span></label>
+      <label><input type="radio" name="mode" value="pvp"><span><b>One against all</b>One player is secretly the creature. Alone, you hunt three computer players.</span></label></fieldset>
+    <button id="start" class="main">Start game</button><button id="quit" class="quiet">Leave room</button><p id="lmsg" role="status"></p>
+  </section>
+  <section id="end" class="panel" hidden><h2 id="et"></h2><p id="eb"></p><button id="again" class="main">Back to lobby</button><button id="quit2" class="quiet">Leave</button></section>
+</main>
+
+<div id="hud" hidden>
+  <div id="top"><div id="keys" role="img"></div><div id="banner" role="status"></div></div>
+  <div id="me"><div id="lives"></div><div id="team"></div></div>
+  <div id="dot"></div>
+  <div id="prompt"><button id="use"></button><button id="use2"></button><i id="hold"></i></div>
+  <div id="state"></div>
+  <div id="stam"><i></i></div>
+  <div id="sys"><button id="bset" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button></div>
+  <div id="touch" hidden>
+    <div id="stick"><i></i></div>
+    <div id="btns">
+      <button data-b="light"><svg viewBox="0 0 24 24"><path d="M8 3h8v4l-2 3v11h-4V10L8 7zM8 7h8"/></svg><span>Torch</span></button>
+      <button data-b="jump"><svg viewBox="0 0 24 24"><path d="M12 20V5M6 11l6-6 6 6"/></svg><span>Jump</span></button>
+      <button data-b="crouch"><svg viewBox="0 0 24 24"><path d="M12 4v11M6 10l6 6 6-6M5 20h14"/></svg><span>Crouch</span></button>
+      <button data-b="run"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M13 6l6 6-6 6"/></svg><span>Run</span></button>
+    </div>
+  </div>
+  <div id="cbtns" hidden><button data-b="atk">Attack</button><button data-b="scr">Scream</button></div>
+</div>
+<div id="fade"></div>
+<dialog id="set"><h2>Settings</h2><label>Look speed<input type="range" id="sens" min="0.3" max="2.5" step="0.1"></label><label>Graphics<select id="qual"><option value="auto">Automatic</option><option value="low">Low</option><option value="med">Medium</option><option value="high">High</option></select></label><label class="chk"><input type="checkbox" id="snd" checked>Sound</label><p id="setn"></p><div class="row"><button id="sclose" class="main">Resume</button><button id="sleave" class="quiet">Leave game</button></div></dialog>
+<div id="load"><p>Fourth Padlock</p><div><i></i></div><span id="lt">Loading</span></div>
+<script type="module" src="js/main.js"></script>
+</body></html>
